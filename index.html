@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kamera Alarm Sistemi</title>
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #111;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+}
+video {
+  border: 3px solid #0f0;
+  border-radius: 10px;
+  width: 90%;
+  max-width: 400px;
+}
+canvas {
+  display: none;
+}
+#status {
+  margin-top: 10px;
+  font-size: 1.2em;
+  color: yellow;
+}
+#alert {
+  margin-top: 15px;
+  font-size: 1.5em;
+  color: red;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<h1>Kamera Alarm Sistemi</h1>
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas"></canvas>
+<p id="status">Kamera izni bekleniyor...</p>
+<p id="alert"></p>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const status = document.getElementById('status');
+const alertText = document.getElementById('alert');
+const ctx = canvas.getContext('2d');
+
+let previousData = null;
+
+// Kamera başlat
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    video.srcObject = stream;
+    status.textContent = "Kamera aktif. Hareket algılamaya hazır.";
+
+    setInterval(checkMotion, 200); // 200ms aralıklarla kontrol
+  } catch (err) {
+    status.textContent = "Kamera açılamadı: " + err;
+  }
+}
+
+// Hareket kontrol
+function checkMotion() {
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+  const currentData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+  if(previousData) {
+    let diff = 0;
+    for(let i = 0; i < currentData.data.length; i += 4){
+      diff += Math.abs(currentData.data[i] - previousData.data[i]);
+      diff += Math.abs(currentData.data[i+1] - previousData.data[i+1]);
+      diff += Math.abs(currentData.data[i+2] - previousData.data[i+2]);
+    }
+    // Hareket eşik değeri
+    if(diff > 500000) {
+      alertText.textContent = "⚠ HAREKET ALGILANDI!";
+    } else {
+      alertText.textContent = "";
+    }
+  }
+
+  previousData = currentData;
+}
+
+// Başlat
+startCamera();
+</script>
+
+</body>
+</html>
